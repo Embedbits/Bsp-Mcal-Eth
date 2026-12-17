@@ -46,9 +46,9 @@ extern "C" {
 
 /** Encode pin configuration (port, pin, alternate function) into a single value */
 #define ETH_PIN_BIT_MASK_ENCODE(PORT_ID,PIN_ID,AF_ID) \
-    ( ( (PORT_ID) << ETH_PIN_BIT_MASK_PORT_BIT_OFFSET ) | \
-      ( (PIN_ID)  << ETH_PIN_BIT_MASK_PIN_BIT_OFFSET  ) | \
-      ( (AF_ID)   << ETH_PIN_BIT_MASK_AF_BIT_OFFSET   )   )
+    ( ( (uint32_t)(PORT_ID) << ETH_PIN_BIT_MASK_PORT_BIT_OFFSET ) | \
+      ( (uint32_t)(PIN_ID)  << ETH_PIN_BIT_MASK_PIN_BIT_OFFSET  ) | \
+      ( (uint32_t)(AF_ID)   << ETH_PIN_BIT_MASK_AF_BIT_OFFSET   )   )
 
 /** Pin is not configured by the module (value of the *_PIN_UNUSED items of the pin tables) */
 #define ETH_PIN_UNUSED \
@@ -56,15 +56,15 @@ extern "C" {
 
 /** Extract port ID from an encoded pin value */
 #define ETH_PIN_BIT_MASK_DECODE_PORT(CODED_VAL) \
-    ( ( (CODED_VAL) >> ETH_PIN_BIT_MASK_PORT_BIT_OFFSET ) & 0x1Fu )
+    ( ( (uint32_t)(CODED_VAL) >> ETH_PIN_BIT_MASK_PORT_BIT_OFFSET ) & 0x1Fu )
 
 /** Extract pin ID from an encoded pin value */
 #define ETH_PIN_BIT_MASK_DECODE_PIN(CODED_VAL) \
-    ( ( (CODED_VAL) >> ETH_PIN_BIT_MASK_PIN_BIT_OFFSET ) & 0x1Fu )
+    ( ( (uint32_t)(CODED_VAL) >> ETH_PIN_BIT_MASK_PIN_BIT_OFFSET ) & 0x1Fu )
 
 /** Extract alternative function ID from an encoded pin value */
 #define ETH_PIN_BIT_MASK_DECODE_AF(CODED_VAL) \
-    ( ( (CODED_VAL) >> ETH_PIN_BIT_MASK_AF_BIT_OFFSET ) & 0x1Fu )
+    ( ( (uint32_t)(CODED_VAL) >> ETH_PIN_BIT_MASK_AF_BIT_OFFSET ) & 0x1Fu )
 
 /* ============================== TYPEDEFS ================================== */
 
