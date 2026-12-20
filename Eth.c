@@ -745,7 +745,7 @@ eth_RequestState_t Eth_Set_TxFrame( const eth_TxFrame_t * const txFrame )
             {
                 word3 |= ETH_TDES3_FD;
 
-                if( 0u != ( txFrame->Flags & ETH_TX_FLAG_CHECKSUM ) )
+                if( 0u != ( (uint32_t)txFrame->Flags & (uint32_t)ETH_TX_FLAG_CHECKSUM ) )
                 {
                     word3 |= ETH_TDES3_CIC_FULL;
                 }
@@ -767,7 +767,7 @@ eth_RequestState_t Eth_Set_TxFrame( const eth_TxFrame_t * const txFrame )
                 eth_TxTagRing[ writeIdx ]    = txFrame->Tag;
                 eth_TxIsLastRing[ writeIdx ] = ETH_FLAG_ACTIVE;
 
-                if( 0u != ( txFrame->Flags & ETH_TX_FLAG_TIMESTAMP ) )
+                if( 0u != ( (uint32_t)txFrame->Flags & (uint32_t)ETH_TX_FLAG_TIMESTAMP ) )
                 {
                     word2 |= ETH_TDES2_TTSE;
                     eth_TxTsRequestedRing[ writeIdx ] = ETH_FLAG_ACTIVE;
@@ -784,7 +784,7 @@ eth_RequestState_t Eth_Set_TxFrame( const eth_TxFrame_t * const txFrame )
                 eth_TxIsLastRing[ writeIdx ] = ETH_FLAG_INACTIVE;
             }
 
-            if( 0u != ( txFrame->Flags & ETH_TX_FLAG_VLAN ) )
+            if( 0u != ( (uint32_t)txFrame->Flags & (uint32_t)ETH_TX_FLAG_VLAN ) )
             {
                 word2 |= ETH_TDES2_VTIR_INSERT;
             }
@@ -870,7 +870,7 @@ eth_RequestState_t Eth_Get_RxFrame( eth_RxFrame_t * const rxFrame )
             if( 0u != ( descriptor->Word3 & ETH_RDES3_RS0V ) ) /* RS0V: the outer VLAN tag is valid */
             {
                 rxFrame->VlanTag = (eth_VlanTag_t)( descriptor->Word0 & ETH_VLAN_TAG_MASK );
-                rxFrame->Status |= ETH_RX_STATUS_VLAN_TAGGED;
+                rxFrame->Status = (eth_RxStatus_t)( (uint32_t)rxFrame->Status | (uint32_t)ETH_RX_STATUS_VLAN_TAGGED );
             }
             else
             {
@@ -910,9 +910,9 @@ eth_RequestState_t Eth_Set_RxBufferRelease( const eth_Buffer_t * const buffer )
     eth_RequestState_t retState = ETH_REQUEST_ERROR;
 
 #if defined(ETH)
-    /* eth_ActiveConfig.Memory is only guaranteed non-NULL once the module left ETH_STATE_RESET
-     * (Eth_Init() rejects a NULL Memory); the state check has to run BEFORE this dereference,
-     * not after it (AB#1866, finding 3: this used to be a NULL pointer dereference before Init). */
+    /* eth_ActiveConfig.Memory is only guaranteed non-ETH_NULL_PTR once the module left ETH_STATE_RESET
+     * (Eth_Init() rejects an ETH_NULL_PTR Memory); the state check has to run BEFORE this dereference,
+     * not after it (AB#1866, finding 3: this used to be a null pointer dereference before Init). */
     if( ETH_STATE_STARTED == eth_CurrentState )
     {
         const eth_BufferByte_t * const expectedAddr = ( eth_ActiveConfig.Memory->RxBufferPool +
@@ -2173,7 +2173,7 @@ static eth_RxStatus_t Eth_DecodeRxStatus( uint32_t rdes3Value )
     {
         if( 0u != ( rdes3Value & ETH_RDES3_CE ) ) /* CE: CRC error */
         {
-            retStatus |= ETH_RX_STATUS_CRC_ERROR;
+            retStatus = (eth_RxStatus_t)( (uint32_t)retStatus | (uint32_t)ETH_RX_STATUS_CRC_ERROR );
         }
         else
         {
@@ -2182,7 +2182,7 @@ static eth_RxStatus_t Eth_DecodeRxStatus( uint32_t rdes3Value )
 
         if( 0u != ( rdes3Value & ETH_RDES3_OE ) ) /* OE: overflow error */
         {
-            retStatus |= ETH_RX_STATUS_OVERFLOW_ERROR;
+            retStatus = (eth_RxStatus_t)( (uint32_t)retStatus | (uint32_t)ETH_RX_STATUS_OVERFLOW_ERROR );
         }
         else
         {
@@ -2191,7 +2191,7 @@ static eth_RxStatus_t Eth_DecodeRxStatus( uint32_t rdes3Value )
 
         if( 0u != ( rdes3Value & ETH_RDES3_RWT ) ) /* RWT: receive watchdog timeout */
         {
-            retStatus |= ETH_RX_STATUS_WATCHDOG_TIMEOUT;
+            retStatus = (eth_RxStatus_t)( (uint32_t)retStatus | (uint32_t)ETH_RX_STATUS_WATCHDOG_TIMEOUT );
         }
         else
         {
@@ -2200,7 +2200,7 @@ static eth_RxStatus_t Eth_DecodeRxStatus( uint32_t rdes3Value )
 
         if( ETH_RX_STATUS_OK == retStatus )
         {
-            retStatus |= ETH_RX_STATUS_LENGTH_ERROR; /* ES set, but none of the decoded bits matched */
+            retStatus = (eth_RxStatus_t)( (uint32_t)retStatus | (uint32_t)ETH_RX_STATUS_LENGTH_ERROR ); /* ES set, but none of the decoded bits matched */
         }
         else
         {

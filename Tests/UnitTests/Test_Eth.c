@@ -187,7 +187,7 @@ static eth_FrameTag_t utEth_TxCompleteCallbackTag;
 /** Last status reported to \ref UtEth_TxCompleteCallback */
 static eth_RequestState_t utEth_TxCompleteCallbackStatus;
 
-/** \ref ETH_FLAG_ACTIVE when the last \ref UtEth_TxCompleteCallback call received a NULL
+/** \ref ETH_FLAG_ACTIVE when the last \ref UtEth_TxCompleteCallback call received an ETH_NULL_PTR
  *  timestamp pointer (no timestamp available, see AB#1866, finding 7) */
 static eth_FlagState_t utEth_TxCompleteCallbackTsNull;
 
@@ -263,7 +263,7 @@ void Ut_Eth_Get_ModuleVersion_ReturnsVersion( void )
  * \brief   Eth_Get_DefaultConfig() fills the default configuration.
  * \par Expected results
  * ETH_REQUEST_OK, RMII interface, no memory, minimal descriptor counts, perfect filter,
- * PTP inactive, every pin unused, no callbacks; NULL pointer returns ETH_REQUEST_ERROR.
+ * PTP inactive, every pin unused, no callbacks; ETH_NULL_PTR pointer returns ETH_REQUEST_ERROR.
  */
 void Ut_Eth_Get_DefaultConfig_ReturnsDefaults( void )
 {
@@ -287,7 +287,7 @@ void Ut_Eth_Get_DefaultConfig_ReturnsDefaults( void )
     TEST_ASSERT_NULL( config.ErrorCallback );
     TEST_ASSERT_EQUAL_UINT32( 0u, config.IrqPrio );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_DefaultConfig( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_DefaultConfig( ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -395,7 +395,7 @@ void Ut_Eth_Init_PtpActive_ProgramsSsincField( void )
 
 
 /**
- * \brief   Eth_Init() rejects an invalid configuration (NULL pointer, no memory, no callback,
+ * \brief   Eth_Init() rejects an invalid configuration (ETH_NULL_PTR pointer, no memory, no callback,
  *          a ring size above the compile-time maximum) without touching the hardware.
  * \par Expected results
  * ETH_REQUEST_ERROR for every case, no mock call is made.
@@ -405,13 +405,13 @@ void Ut_Eth_Init_InvalidConfig_ReturnsError( void )
 #if defined(UT_ETH_HAS_PERIPHERAL)
     eth_Config_t config = UtEth_Get_MinimalConfig();
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Init( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Init( ETH_NULL_PTR ) );
 
-    config.Memory = NULL;
+    config.Memory = ETH_NULL_PTR;
     TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Init( &config ) );
 
     config = UtEth_Get_MinimalConfig();
-    config.TxCompleteCallback = NULL;
+    config.TxCompleteCallback = ETH_NULL_PTR;
     TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Init( &config ) );
 
     config = UtEth_Get_MinimalConfig();
@@ -517,7 +517,7 @@ void Ut_Eth_SetGet_LinkConfig_RoundTrips( void )
     TEST_ASSERT_EQUAL( ETH_SPEED_10, speed );
     TEST_ASSERT_EQUAL( ETH_DUPLEX_HALF, duplex );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_LinkConfig( NULL, &duplex ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_LinkConfig( ETH_NULL_PTR, &duplex ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -656,8 +656,8 @@ void Ut_Eth_Get_RxFrame_DmaOwnsDescriptor_ReturnsError( void )
 
 /**
  * \brief   Eth_Set_RxBufferRelease() before Eth_Init() does not crash (AB#1866, finding 3):
- *          eth_ActiveConfig.Memory is NULL before Init, and the expected-address computation
- *          used to dereference it BEFORE the state / NULL checks.
+ *          eth_ActiveConfig.Memory is ETH_NULL_PTR before Init, and the expected-address computation
+ *          used to dereference it BEFORE the state / ETH_NULL_PTR checks.
  * \par Expected results
  * ETH_REQUEST_ERROR, no crash.
  */
@@ -667,7 +667,7 @@ void Ut_Eth_Set_RxBufferRelease_BeforeInit_ReturnsErrorNoCrash( void )
     eth_BufferByte_t utEth_StandaloneBuf[ 1u ];
     const eth_Buffer_t buffer = { .Data = utEth_StandaloneBuf, .Length = 0u };
 
-    /* No Eth_Init() call: the module is still ETH_STATE_RESET, eth_ActiveConfig.Memory is NULL */
+    /* No Eth_Init() call: the module is still ETH_STATE_RESET, eth_ActiveConfig.Memory is ETH_NULL_PTR */
     TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_RxBufferRelease( &buffer ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
@@ -737,7 +737,7 @@ void Ut_Eth_Get_RxFrame_IssuesDmbBeforeOwnCheck( void )
  *          frame was submitted with \ref ETH_TX_FLAG_TIMESTAMP (AB#1866, finding 7): Word0/Word1
  *          of the write-back descriptor hold a timestamp only in that case.
  * \par Expected results
- * The callback receives a non-NULL timestamp matching Word1 (seconds) / Word0 (nanoseconds).
+ * The callback receives a non-ETH_NULL_PTR timestamp matching Word1 (seconds) / Word0 (nanoseconds).
  */
 void Ut_Eth_Task_TxComplete_WithTimestampFlag_ReportsTimestamp( void )
 {
@@ -771,11 +771,11 @@ void Ut_Eth_Task_TxComplete_WithTimestampFlag_ReportsTimestamp( void )
 
 
 /**
- * \brief   Eth_Task() reports no timestamp (NULL pointer) through TxCompleteCallback() when the
+ * \brief   Eth_Task() reports no timestamp (ETH_NULL_PTR pointer) through TxCompleteCallback() when the
  *          frame was submitted WITHOUT \ref ETH_TX_FLAG_TIMESTAMP (AB#1866, finding 7): Word0 of
  *          the write-back descriptor is still the buffer pointer, never a timestamp.
  * \par Expected results
- * The callback receives a NULL timestamp pointer, even though Word0/Word1 hold non-zero,
+ * The callback receives an ETH_NULL_PTR timestamp pointer, even though Word0/Word1 hold non-zero,
  * timestamp-looking garbage.
  */
 void Ut_Eth_Task_TxComplete_WithoutTimestampFlag_ReportsNullTimestamp( void )
@@ -811,7 +811,7 @@ void Ut_Eth_Task_TxComplete_WithoutTimestampFlag_ReportsNullTimestamp( void )
  *          existing to report it.
  * \par Expected results
  * Eth_Get_Statistics() reports RxDroppedNoBuffer == 1 after one DMACSR.RBU event, with
- * ErrorCallback == NULL.
+ * ErrorCallback == ETH_NULL_PTR.
  */
 void Ut_Eth_Task_RxBufferUnavailable_CountsDroppedEvenWithoutCallback( void )
 {
@@ -857,7 +857,7 @@ void Ut_Eth_Set_MacAddress_AdditionalAddress_SetsEnableBit( void )
     TEST_ASSERT_EQUAL_HEX32( UT_ETH_ADDR1_LOW_EXPECTED, ETH->MACA1LR );
 
     TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_MacAddress( ETH_ADDRESS_CNT, &macAddr ) );
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_MacAddress( ETH_ADDRESS_1, NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_MacAddress( ETH_ADDRESS_1, ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -885,7 +885,7 @@ void Ut_Eth_SetGet_FilterMode_RoundTrips( void )
     TEST_ASSERT_EQUAL_HEX32( ETH_MACPFR_HMC, ETH->MACPFR & ETH_MACPFR_HMC );
 
     TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_FilterMode( ETH_FILTER_CNT ) );
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_FilterMode( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_FilterMode( ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -895,7 +895,7 @@ void Ut_Eth_SetGet_FilterMode_RoundTrips( void )
 /**
  * \brief   Eth_Set_MulticastHash() writes the 64-bit hash filter.
  * \par Expected results
- * ETH_REQUEST_OK, MACHT0R / MACHT1R match the given hash; NULL pointer returns ETH_REQUEST_ERROR.
+ * ETH_REQUEST_OK, MACHT0R / MACHT1R match the given hash; ETH_NULL_PTR pointer returns ETH_REQUEST_ERROR.
  */
 void Ut_Eth_Set_MulticastHash_WritesHashRegisters( void )
 {
@@ -908,7 +908,7 @@ void Ut_Eth_Set_MulticastHash_WritesHashRegisters( void )
     TEST_ASSERT_EQUAL_HEX32( UT_ETH_HASH_LOW, ETH->MACHT0R );
     TEST_ASSERT_EQUAL_HEX32( UT_ETH_HASH_HIGH, ETH->MACHT1R );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_MulticastHash( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_MulticastHash( ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -978,7 +978,7 @@ void Ut_Eth_SetGet_PhyRegister_DrivesMdioTransaction( void )
     TEST_ASSERT_EQUAL( ETH_REQUEST_OK, Eth_Get_PhyRegister( UT_ETH_PHY_ADDR, UT_ETH_PHY_REG, &readValue ) );
     TEST_ASSERT_EQUAL_HEX16( UT_ETH_PHY_DATA, readValue );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_PhyRegister( UT_ETH_PHY_ADDR, UT_ETH_PHY_REG, NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_PhyRegister( UT_ETH_PHY_ADDR, UT_ETH_PHY_REG, ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -1031,7 +1031,7 @@ void Ut_Eth_GetStatistics_And_Clear( void )
     TEST_ASSERT_EQUAL( ETH_REQUEST_OK, Eth_Set_StatisticsClear() );
     TEST_ASSERT_EQUAL_HEX32( ETH_MMCCR_CR, ETH->MMCCR & ETH_MMCCR_CR );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_Statistics( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_Statistics( ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -1082,8 +1082,8 @@ void Ut_Eth_Set_PtpTime_InitializesSystemTime( void )
     TEST_ASSERT_EQUAL_UINT32( UT_ETH_PTP_SECONDS, getTime.Seconds );
     TEST_ASSERT_EQUAL_UINT32( UT_ETH_PTP_NANOSECONDS, getTime.Nanoseconds );
 
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_PtpTime( NULL ) );
-    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_PtpTime( NULL ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Set_PtpTime( ETH_NULL_PTR ) );
+    TEST_ASSERT_EQUAL( ETH_REQUEST_ERROR, Eth_Get_PtpTime( ETH_NULL_PTR ) );
 #else
     TEST_IGNORE_MESSAGE( "MCU without ETH" );
 #endif
@@ -1247,7 +1247,7 @@ void Ut_Eth_SetGet_IrqPriority_RoundTrips( void )
     Nvic_Set_PeriphIrq_Prio_ExpectAndReturn( NVIC_PERIPH_IRQ_ETH, UT_ETH_IRQ_PRIO_NEW, NVIC_REQUEST_OK );
     TEST_ASSERT_EQUAL( ETH_REQUEST_OK, Eth_Set_IrqPriority( UT_ETH_IRQ_PRIO_NEW ) );
 
-    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( NVIC_PERIPH_IRQ_ETH, NULL, NVIC_REQUEST_OK );
+    Nvic_Get_PeriphIrq_Prio_ExpectAndReturn( NVIC_PERIPH_IRQ_ETH, ETH_NULL_PTR, NVIC_REQUEST_OK );
     Nvic_Get_PeriphIrq_Prio_IgnoreArg_irqPrio();
     Nvic_Get_PeriphIrq_Prio_ReturnThruPtr_irqPrio( &irqPrio );
     TEST_ASSERT_EQUAL( ETH_REQUEST_OK, Eth_Get_IrqPriority( &irqPrio ) );
